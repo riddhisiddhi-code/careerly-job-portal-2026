@@ -1,34 +1,31 @@
-# Careerly — Job Portal Management System
+# Careerly
 
-A responsive frontend-only job portal for job seekers, recruiters, and administrators. The demo includes public discovery pages, role-based workspaces, localStorage persistence, interactive tables, job search and filtering, bookmarking, application flows, forms, charts, and responsive navigation.
+Careerly is a Vite, React, and TypeScript job portal frontend with public discovery pages, role workspaces, responsive layouts, and optional demo fixtures. Registration and login are device-local demonstrations; they do not provide production authentication or protect real data. A production backend is not included.
 
 ## Requirements
 
 - Node.js 20.19+ or 22.12+
 - npm
 
-## Getting started
+## Run locally
 
 ```bash
-npm install
+npm ci
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open the local URL printed by Vite. Choose a role from **Sign in** to preview its workspace. The demo accepts any valid email and password; no backend is required.
+On macOS/Linux, replace the PowerShell copy command with `cp .env.example .env.local`. Set `VITE_ENABLE_SEED_DATA=true` to show sample listings. Vite environment changes require restarting the dev server.
 
-## Production build
+## Build and preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
-The production files are generated in `dist/`.
+The production build is written to `dist/`.
 
-## Demo persistence
+## Configuration and deployment
 
-The selected demo account, saved jobs, applications, and recruiter posted jobs are stored in browser `localStorage`. Clear the site's local storage to reset the demo.
-
-## Stack
-
-React, TypeScript, Vite, Tailwind CSS, React Router, Lucide React, Recharts, and React Hook Form.
+See [deployment.md](deployment.md) for environment variables, seed mode, backend integration boundaries, and the GitHub-to-Vercel workflow. Never put secrets in `VITE_*` variables.

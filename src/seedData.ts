@@ -1,0 +1,13 @@
+export type Job = { id:number; title:string; company:string; logo:string; color:string; location:string; type:string; salary:string; category:string; posted:string; featured?:boolean; applicants?:number };
+export const jobs: Job[] = [
+ {id:1,title:'Senior Product Designer',company:'Linear',logo:'L',color:'#5b5bd6',location:'Remote · US',type:'Full-time',salary:'$140k – $180k',category:'Design',posted:'2 days ago',featured:true,applicants:48},
+ {id:2,title:'Product Marketing Manager',company:'Notion',logo:'N',color:'#191919',location:'New York, NY',type:'Full-time',salary:'$120k – $155k',category:'Marketing',posted:'1 day ago',applicants:32},
+ {id:3,title:'Frontend Engineer, React',company:'Vercel',logo:'▲',color:'#111827',location:'Remote · Worldwide',type:'Full-time',salary:'$150k – $210k',category:'Engineering',posted:'3 days ago',featured:true,applicants:64},
+ {id:4,title:'Customer Success Lead',company:'Figma',logo:'F',color:'#f24e1e',location:'San Francisco, CA',type:'Full-time',salary:'$105k – $135k',category:'Customer Success',posted:'4 days ago',applicants:21},
+ {id:5,title:'Data Analyst',company:'Stripe',logo:'S',color:'#635bff',location:'Remote · US',type:'Full-time',salary:'$110k – $145k',category:'Data & Analytics',posted:'5 days ago',applicants:37},
+ {id:6,title:'People Operations Partner',company:'Airtable',logo:'A',color:'#18a0fb',location:'Austin, TX',type:'Full-time',salary:'$95k – $125k',category:'People',posted:'1 week ago',applicants:19},
+ {id:7,title:'UX Researcher',company:'Webflow',logo:'W',color:'#146ef5',location:'Remote · US',type:'Contract',salary:'$80 – $110 / hr',category:'Design',posted:'1 week ago',applicants:27},
+ {id:8,title:'Backend Engineer',company:'Ramp',logo:'R',color:'#111827',location:'New York, NY',type:'Full-time',salary:'$160k – $220k',category:'Engineering',posted:'2 days ago',applicants:52}
+];
+export const companies = [{name:'Linear',logo:'L',color:'#5b5bd6',sector:'Productivity',jobs:12},{name:'Notion',logo:'N',color:'#191919',sector:'Software',jobs:8},{name:'Vercel',logo:'▲',color:'#111827',sector:'Developer tools',jobs:15},{name:'Figma',logo:'F',color:'#f24e1e',sector:'Design',jobs:6},{name:'Stripe',logo:'S',color:'#635bff',sector:'Fintech',jobs:11},{name:'Airtable',logo:'A',color:'#18a0fb',sector:'Software',jobs:4}];
+export const applications = [{role:'Senior Product Designer',company:'Linear',date:'Oct 24, 2024',status:'Under Review'},{role:'Product Marketing Manager',company:'Notion',date:'Oct 22, 2024',status:'Shortlisted'},{role:'UX Researcher',company:'Webflow',date:'Oct 18, 2024',status:'Pending'},{role:'Product Designer',company:'Figma',date:'Oct 14, 2024',status:'Interview Scheduled'},{role:'Brand Designer',company:'Stripe',date:'Oct 09, 2024',status:'Rejected'}];
