@@ -2,6 +2,7 @@ import { apiConfig } from './config/api';
 import * as seed from './seedData';
 
 export type Job = seed.Job;
+export type JobId = seed.JobId;
 
 // UI-facing synchronous seed fixtures are empty in backend mode. Fetch backend
 // records through portalService rather than silently showing demo records.

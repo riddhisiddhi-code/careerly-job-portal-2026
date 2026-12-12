@@ -1,4 +1,5 @@
-export type Job = { id:number; title:string; company:string; logo:string; color:string; location:string; type:string; salary:string; category:string; posted:string; featured?:boolean; applicants?:number };
+export type JobId = number | string;
+export type Job = { id:JobId; title:string; company:string; logo:string; color:string; location:string; type:string; salary:string; category:string; posted:string; featured?:boolean; applicants?:number; description?:string; remote?:boolean; url?:string; logoUrl?:string; source?:string; sourceUrl?:string; createdAt?:string; skills?:string[] };
 export const jobs: Job[] = [
  {id:1,title:'Senior Product Designer',company:'Linear',logo:'L',color:'#5b5bd6',location:'Remote · US',type:'Full-time',salary:'$140k – $180k',category:'Design',posted:'2 days ago',featured:true,applicants:48},
  {id:2,title:'Product Marketing Manager',company:'Notion',logo:'N',color:'#191919',location:'New York, NY',type:'Full-time',salary:'$120k – $155k',category:'Marketing',posted:'1 day ago',applicants:32},

@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BarChart3, Bookmark, BriefcaseBusiness, Clock3, Code2, Database, Megaphone, MapPin, Palette, Sparkles, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { apiConfig } from './config/api';
-import { portalService } from './services/portalService';
-import type { Job } from './data';
+import { fetchPublicJobs, filterPublicJobs } from './services/publicJobs';
+import type { Job, JobId } from './data';
 import type { CSSProperties, MouseEvent } from 'react';
 
 type DiscoveryJob = Job & { experience?: string; skills?: string[]; trending?: boolean; createdAt?: string };
 type Props = {
-  saved: number[];
-  setSaved: (value: number[] | ((current: number[]) => number[])) => void;
+  saved: JobId[];
+  setSaved: (value: JobId[] | ((current: JobId[]) => JobId[])) => void;
   notify: (message: string) => void;
 };
 const categories = [
@@ -37,11 +36,7 @@ const interests = [
 ];
 
 function matchesCategory(job: Job, category: string) {
-  const text = `${job.category} ${job.title}`.toLowerCase();
-  if (category === 'All Jobs') return true;
-  if (category === 'Remote') return /remote/i.test(job.location);
-  if (category === 'Technology') return /engineer|technology|developer|software|data|product/i.test(text);
-  return text.includes(category.toLowerCase());
+  return filterPublicJobs([job], { category }).length > 0;
 }
 
 export default function CareerDiscovery({ saved, setSaved, notify }: Props) {
@@ -50,17 +45,12 @@ export default function CareerDiscovery({ saved, setSaved, notify }: Props) {
   const [interest, setInterest] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    if (apiConfig.seedDataEnabled) {
-      setRecords([]);
-      setLoading(false);
-      setLoadError(true);
-      return;
-    }
     let live = true;
     setLoading(true);
-    portalService.getJobs().then(data => {
+    fetchPublicJobs(retry > 0).then(data => {
       if (!live) return;
       setRecords(data as DiscoveryJob[]);
       setLoadError(false);
@@ -70,7 +60,7 @@ export default function CareerDiscovery({ saved, setSaved, notify }: Props) {
       setLoadError(true);
     }).finally(() => live && setLoading(false));
     return () => { live = false; };
-  }, []);
+  }, [retry]);
 
   const filtered = useMemo(() => records.filter(job => matchesCategory(job, active)), [records, active]);
   const featured = filtered.find(job => job.featured) ?? filtered[0];
@@ -78,23 +68,11 @@ export default function CareerDiscovery({ saved, setSaved, notify }: Props) {
   const suggestedPaths = interests.find(item => item.label === interest)?.paths.map(name => pathways.find(path => path.title === name)).filter((path): path is typeof pathways[number] => Boolean(path)) ?? [];
   const toggleSave = async (job: DiscoveryJob) => {
     const wasSaved = saved.includes(job.id);
-    try {
-      if (apiConfig.seedDataEnabled) {
-        setSaved(current => current.includes(job.id) ? current.filter(id => id !== job.id) : [...current, job.id]);
-      } else if (wasSaved) {
-        await portalService.removeSavedJob(job.id);
-        setSaved(current => current.filter(id => id !== job.id));
-      } else {
-        await portalService.saveJob(job.id);
-        setSaved(current => current.includes(job.id) ? current : [...current, job.id]);
-      }
-      notify(wasSaved ? 'Job removed from saved jobs.' : 'Job saved to your list.');
-    } catch {
-      notify('Sign in and connect your Careerly account to save jobs.');
-    }
+    setSaved(current => wasSaved ? current.filter(id => id !== job.id) : [...current, job.id]);
+    notify(wasSaved ? 'Job removed from saved jobs.' : 'Job saved to your list.');
   };
 
-  const renderJob = (job: DiscoveryJob, isFeatured = false, index = 0) => <article className={`discovery-job${isFeatured ? ' discovery-job-featured' : ''}`} key={`${active}-${job.id}`} style={{ animationDelay: `${index * 75}ms` }}>
+  const renderJob = (job: DiscoveryJob, isFeatured = false, index = 0) => <article className={`discovery-job discovery-job-theme-${index % 5}${isFeatured ? ' discovery-job-featured' : ''}`} key={`${active}-${job.id}`} style={{ '--job-enter-delay': `${index * 110}ms` } as CSSProperties}>
     <div className="discovery-job-top">
       <span className="discovery-company-mark" style={{ background: job.color }}>{job.logo}</span>
       <div className="discovery-job-labels">
@@ -108,8 +86,9 @@ export default function CareerDiscovery({ saved, setSaved, notify }: Props) {
     <div className="discovery-job-meta"><span><MapPin size={14}/>{job.location}</span><span><BriefcaseBusiness size={14}/>{job.type}</span><span className="discovery-salary">{job.salary}</span></div>
     {job.experience && <p className="discovery-experience">Experience: {job.experience}</p>}
     {job.skills?.length ? <div className="discovery-skills">{job.skills.slice(0, 4).map(skill => <span key={skill}>{skill}</span>)}</div> : null}
-    <div className="discovery-why"><span><Sparkles size={14}/> Why this job?</span><p>This listing is in {job.category} at {job.company}{job.type ? ` and offers ${job.type.toLowerCase()} work` : ''}. Compare its details with your preferences.</p></div>
-    <div className="discovery-job-footer"><small><Clock3 size={13}/>{job.posted}</small><Link to={`/jobs/${job.id}`} className="button button-primary">View &amp; apply <ArrowRight size={15}/></Link></div>
+    {job.description && <div className="discovery-why"><span><Sparkles size={14}/> Job description</span><p>{job.description}</p></div>}
+    <div className="discovery-job-footer"><small><Clock3 size={13}/>{job.posted}</small><a href={job.url} target="_blank" rel="noreferrer" className="button button-primary">Apply now <ArrowRight size={15}/></a></div>
+    <a className="public-job-source" href={job.sourceUrl} target="_blank" rel="noreferrer">Source: {job.source}</a>
   </article>;
 
   const handleTilt = (event: MouseEvent<HTMLElement>) => {
@@ -134,10 +113,10 @@ export default function CareerDiscovery({ saved, setSaved, notify }: Props) {
   return <section className="discovery-section section-wrap section-pad" id="career-discovery">
     <div className="discovery-heading"><div><div className="eyebrow"><span className="discovery-eyebrow-mark"><Sparkles size={13}/></span>YOUR NEXT MOVE, MADE CLEARER</div><h2>Find work that <span>moves you.</span></h2><p>Explore real opportunities, compare the details, and find a path that fits.</p></div><Link to="/jobs" className="text-link">Explore all jobs <ArrowRight size={16}/></Link></div>
     <div className="discovery-filters" role="tablist" aria-label="Filter opportunities by category">{categories.map(({ label, Icon }) => <button type="button" role="tab" aria-selected={active === label} className={active === label ? 'active' : ''} onClick={() => setActive(label)} key={label}><Icon size={15}/>{label}</button>)}</div>
-    {loading && !records.length ? <div className="discovery-empty compact">Loading current opportunities…</div> : filtered.length ? <div className="discovery-layout">
+    {loading && !records.length ? <div className="discovery-empty compact" role="status">Loading current opportunities…</div> : loadError ? <div className="discovery-empty compact" role="alert">Couldn’t load current listings. Check your connection and <button type="button" className="text-link" onClick={() => setRetry(value => value + 1)}>try again</button>.</div> : filtered.length ? <div className="discovery-layout">
       <div className="discovery-featured-column">{featured && renderJob(featured, true, 0)}</div>
       <div className="discovery-list-column">{others.length ? others.map((job, index) => renderJob(job, false, index + 1)) : <div className="discovery-empty compact">More roles will appear as they’re posted.</div>}</div>
-    </div> : <div className="discovery-no-live"><div className="discovery-empty-visual" aria-hidden="true"><div className="discovery-visual-window"><span><i/><i/><i/></span><div className="visual-window-icon"><BriefcaseBusiness size={23}/></div><div className="visual-window-lines"><i/><i/><i/></div></div><span className="visual-spark"><Sparkles size={15}/></span></div><div className="discovery-empty-copy"><span className="eyebrow">A FRESH START IS CLOSE</span><h3>{loadError ? 'Live job listings aren’t connected yet' : 'No opportunities match this filter'}</h3><p>{loadError ? 'Connect the jobs API to show current openings. We don’t show sample listings here.' : 'Try another category, or explore a career path below.'}</p><Link className="button button-primary" to="/jobs">Browse all jobs <ArrowRight size={15}/></Link></div></div>}
-    <div className="pathway-explorer"><div className="pathway-explorer-heading"><div><div className="eyebrow">CAREER PATHWAYS</div><h3>Explore a direction</h3><p>Choose a path and see where it can take you.</p></div><span className="pathways-mark"><Sparkles size={18}/></span></div><div className="pathway-photo-grid">{pathways.map(renderPathway)}</div><div className="interest-explorer"><div className="interest-intro"><span className="eyebrow">A LITTLE SELF-DISCOVERY</span><h4>Not sure where to start?</h4><p>Explore career paths that match your interests.</p></div><div className="interest-options">{interests.map(({ label, Icon }) => <button type="button" className={interest === label ? 'active' : ''} aria-pressed={interest === label} onClick={() => setInterest(interest === label ? null : label)} key={label}><Icon size={15}/>{label}</button>)}</div>{interest && <div className="interest-results" aria-live="polite"><span>Paths to explore</span>{suggestedPaths.map(path => path && <Link key={path.title} to={`/jobs?q=${encodeURIComponent(path.query)}`}>{path.title}<ArrowRight size={14}/></Link>)}</div>}</div></div>
+    </div> : <div className="discovery-no-live"><div className="discovery-empty-visual" aria-hidden="true"><div className="discovery-visual-window"><span><i/><i/><i/></span><div className="visual-window-icon"><BriefcaseBusiness size={23}/></div><div className="visual-window-lines"><i/><i/><i/></div></div><span className="visual-spark"><Sparkles size={15}/></span></div><div className="discovery-empty-copy"><span className="eyebrow">A FRESH START IS CLOSE</span><h3>No opportunities match this filter</h3><p>Try another category, or explore a career path below.</p><button type="button" className="button button-primary" onClick={() => setActive('All Jobs')}>Show all jobs <ArrowRight size={15}/></button></div></div>}
+    <div className="pathway-explorer"><div className="pathway-explorer-heading"><div><div className="eyebrow">CAREER PATHWAYS</div><h3><span className="pathway-heading-dark">Explore</span> a direction</h3><p>Choose a path and see where it can take you.</p></div><span className="pathways-mark"><Sparkles size={18}/></span></div><div className="pathway-photo-grid">{pathways.map(renderPathway)}</div><div className="interest-explorer"><div className="interest-intro"><span className="eyebrow">A LITTLE SELF-DISCOVERY</span><h4>Not sure where to start?</h4><p>Explore career paths that match your interests.</p></div><div className="interest-options">{interests.map(({ label, Icon }) => <button type="button" className={interest === label ? 'active' : ''} aria-pressed={interest === label} onClick={() => setInterest(interest === label ? null : label)} key={label}><Icon size={15}/>{label}</button>)}</div>{interest && <div className="interest-results" aria-live="polite"><span>Paths to explore</span>{suggestedPaths.map(path => path && <Link key={path.title} to={`/jobs?q=${encodeURIComponent(path.query)}`}>{path.title}<ArrowRight size={14}/></Link>)}</div>}</div></div>
   </section>;
 }

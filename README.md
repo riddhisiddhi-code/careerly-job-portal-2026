@@ -1,31 +1,18 @@
-# Careerly
+# Careerly Job Portal
 
-Careerly is a Vite, React, and TypeScript job portal frontend with public discovery pages, role workspaces, responsive layouts, and optional demo fixtures. Registration and login are device-local demonstrations; they do not provide production authentication or protect real data. A production backend is not included.
-
-## Requirements
-
-- Node.js 20.19+ or 22.12+
-- npm
+Careerly is a React + TypeScript + Vite frontend. Current job listings are fetched directly in the browser from Arbeitnow’s public jobs API. No Careerly backend, API key, or additional dependency is required for job search.
 
 ## Run locally
 
-```bash
-npm ci
-Copy-Item .env.example .env.local
+```sh
+npm install
 npm run dev
 ```
 
-On macOS/Linux, replace the PowerShell copy command with `cp .env.example .env.local`. Set `VITE_ENABLE_SEED_DATA=true` to show sample listings. Vite environment changes require restarting the dev server.
+Build and preview the production frontend with `npm run build` and `npm run preview`.
 
-## Build and preview
+The jobs feed is Europe-focused and may not have roles for every city or country. Listings are cached in the browser session for 30 minutes to limit repeat requests. Category, keyword, city, state, and remote filters run on the fetched real listings. Missing salaries are shown as “Salary not listed.” Apply Now opens the source listing. Every listing links back to Arbeitnow as requested by its public API terms.
 
-```bash
-npm run build
-npm run preview
-```
+The provider updates its data periodically; its API reports a 300-listing first page. Listings are current provider data, but coverage and freshness depend on the source. Finance or other smaller categories may return no matching roles.
 
-The production build is written to `dist/`.
-
-## Configuration and deployment
-
-See [deployment.md](deployment.md) for environment variables, seed mode, backend integration boundaries, and the GitHub-to-Vercel workflow. Never put secrets in `VITE_*` variables.
+Authentication and dashboard persistence remain frontend demonstrations; this project does not include a backend database or production identity provider.
